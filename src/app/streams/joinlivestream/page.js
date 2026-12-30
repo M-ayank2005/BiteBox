@@ -1,12 +1,13 @@
 "use client";
 import React, { useState, useEffect, useRef, Suspense } from "react";
-import axios from "axios";
+import {socketAuth} from "@/app/apiClient";
+import axios from "@/app/apiClient";
 import { io } from "socket.io-client";
 import { useDarkMode } from "../../DarkModeContext";
 import { UserAuth } from "../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import { Radio, Users, Heart, Send, Volume2, VolumeX, Maximize, AlertCircle } from "lucide-react";
-import loader from "@/Components/loader";
+import Loader from "@/Components/loader";
 
 const ViewerStreamContent = () => {
   const { darkMode } = useDarkMode();
@@ -54,7 +55,7 @@ const ViewerStreamContent = () => {
         setLikesCount(res.data.likes ? res.data.likes.length : 0);
         if (res.data.comments) setComments(res.data.comments);
         if (user && res.data.likes) {
-          setHasLiked(res.data.likes.some(like => like.userId === user.email));
+          setHasLiked(res.data.likes.some(like => like.userId === user.uid));
         }
       })
       .catch(err => console.error("Error fetching stream details:", err));
@@ -65,10 +66,10 @@ const ViewerStreamContent = () => {
     if (!streamId) return;
 
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API || "http://localhost:5000";
-    const socket = io(backendUrl);
+    const socket = io(backendUrl,{auth:socketAuth});
     socketRef.current = socket;
 
-    socket.emit("join-as-viewer", { streamId });
+    socket.on("connect",()=>socket.emit("join-as-viewer", { streamId }));
 
     // Handle signals from Broadcaster
     socket.on("signal", async ({ from, signal }) => {
@@ -169,7 +170,7 @@ const ViewerStreamContent = () => {
       return;
     }
 
-    const userLabel = user.displayName || user.email?.split('@')[0] || "Viewer";
+    const userLabel = user.displayName || user.uid?.split('@')[0] || "Viewer";
     socketRef.current.emit("send-chat-message", {
       streamId,
       user: userLabel,
@@ -188,11 +189,11 @@ const ViewerStreamContent = () => {
     try {
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API || "http://localhost:5000";
       if (!hasLiked) {
-        await axios.put(`${backendUrl}/api/streams/${streamId}/like`, { userId: user.email });
+        await axios.put(`${backendUrl}/api/streams/${streamId}/like`, { userId: user.uid });
         setLikesCount(prev => prev + 1);
         setHasLiked(true);
       } else {
-        await axios.put(`${backendUrl}/api/streams/${streamId}/unlike`, { userId: user.email });
+        await axios.put(`${backendUrl}/api/streams/${streamId}/unlike`, { userId: user.uid });
         setLikesCount(prev => Math.max(0, prev - 1));
         setHasLiked(false);
       }
@@ -333,7 +334,7 @@ const ViewerStreamContent = () => {
               ) : (
                 comments.map((comment, idx) => (
                   <div key={idx} className={`p-3 rounded-xl text-sm ${darkMode ? "bg-gray-700/60" : "bg-gray-100"}`}>
-                    <span className="font-bold text-yellow-500 mr-2">{comment.user}:</span>
+                    <span className="font-bold text-yellow-500 mr-2">{comment.displayName || comment.user}:</span>
                     <span className="break-words">{comment.text}</span>
                   </div>
                 ))
@@ -368,7 +369,7 @@ const ViewerStreamContent = () => {
 
 export default function JoinLiveStream() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">{loader()}</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader /></div>}>
       <ViewerStreamContent />
     </Suspense>
   );

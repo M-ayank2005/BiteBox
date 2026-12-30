@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { useRouter} from "next/navigation";
-import axios from "axios";
+import axios from "@/app/apiClient";
 import { formatDistanceToNow } from 'date-fns';
 import { useDarkMode } from "../../DarkModeContext";
 import {
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { UserAuth } from "../../context/AuthContext";
-import loader from "@/Components/loader";
+import Loader from "@/Components/loader";
 import Image from "next/legacy/image";
 import defaultImage from "@/lib/general.png";
 
@@ -37,7 +37,7 @@ const PostDetailsPage = () => {
   const [shareSupported, setShareSupported] = useState(false);
   const [postId, setPostId] = useState();
 
-  const userId = user ? user.email : null;
+  const userId = user ? user.uid : null;
 
   // Check if the Share API is supported
   useEffect(() => {
@@ -184,7 +184,7 @@ const PostDetailsPage = () => {
   }
 
   if (!post) {
-    return <div>{loader()}</div>;
+    return <div><Loader /></div>;
   }
 
   const formattedDate = post.createdAt
@@ -312,11 +312,11 @@ const PostDetailsPage = () => {
                 <div className="flex justify-between items-start gap-4 max-w-full overflow-hidden">
                   <div className="flex gap-3">
                     <div className="h-10 w-10 rounded-full bg-amber-500 flex items-center justify-center flex-shrink-0">
-                      <span className="text-white font-medium">{comment.user[0]}</span>
+                      <span className="text-white font-medium">{(comment.displayName || comment.user)[0]}</span>
                     </div>
                     <div className="flex-1 overflow-hidden">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="md:font-medium text-sm">{comment.user}</span>
+                        <span className="md:font-medium text-sm">{comment.displayName || comment.user}</span>
                         <span className="text-sm text-gray-500">• {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}</span>
                       </div>
                       <p className={`mt-1 ${darkMode ? "text-gray-300" : "text-gray-700"
@@ -384,12 +384,12 @@ const PostDetailsPage = () => {
                             <div className="flex items-start gap-3">
                               <div className="h-8 w-8 rounded-full bg-amber-400 flex items-center justify-center flex-shrink-0">
                                 <span className="text-white text-sm font-bold">
-                                  {reply.user[0]}
+                                  {(reply.displayName || reply.user)[0]}
                                 </span>
                               </div>
                               <div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-bold text-sm">{reply.user}</span>
+                                  <span className="font-bold text-sm">{reply.displayName || reply.user}</span>
                                   <span className="text-xs text-slate-500">• 1h ago</span>
                                 </div>
                                 <p className={`text-sm mt-1 ${darkMode ? "text-zinc-300" : "text-slate-700"}`}>

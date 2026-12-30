@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { GoogleGenAI } from "@google/genai";
+import {askChef} from "../apiClient";
 import { useDarkMode } from "../DarkModeContext";
 import { 
   Utensils, 
@@ -20,7 +20,9 @@ import {
 } from "lucide-react";
 import loader from "@/Components/loader";
 
-export default function MenuPage() {
+import {UserAuth} from "../context/AuthContext"
+export default function MenuPage(){const {user}=UserAuth();return <MenuBody key={user?.uid||"guest"} owner={user?.uid||"guest"}/>}
+function MenuBody({owner}) {
   const [activeTab, setActiveTab] = useState("planner"); // "planner" | "fridge" | "tracker"
   const { darkMode } = useDarkMode();
 
@@ -77,9 +79,10 @@ export default function MenuPage() {
   const [dailyLog, setDailyLog] = useState([]);
   const [customMeal, setCustomMeal] = useState({ name: "", calories: "", protein: "", carbs: "", fat: "" });
 
+  const [restored,setRestored]=useState(false)
   // Load saved daily log from localStorage
   useEffect(() => {
-    const savedLog = localStorage.getItem("bitebox_daily_log");
+    const savedLog = localStorage.getItem("bitebox_daily_log:"+owner);
     if (savedLog) {
       try {
         setDailyLog(JSON.parse(savedLog));
@@ -87,11 +90,12 @@ export default function MenuPage() {
         console.error("Error loading daily log:", e);
       }
     }
+    setRestored(true)
   }, []);
 
   // Save daily log to localStorage
   useEffect(() => {
-    localStorage.setItem("bitebox_daily_log", JSON.stringify(dailyLog));
+    if(restored)localStorage.setItem("bitebox_daily_log:"+owner, JSON.stringify(dailyLog));
   }, [dailyLog]);
 
   const totalConsumed = dailyLog.reduce((acc, meal) => ({
@@ -130,20 +134,8 @@ export default function MenuPage() {
   // ==========================================
   // GEMINI AI INTEGRATION
   // ==========================================
-  const aiRef = useRef(null);
-
-  useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_API_KEY;
-    if (apiKey) {
-      aiRef.current = new GoogleGenAI({ apiKey });
-    }
-  }, []);
-
   const handleGenerateMealPlan = async () => {
-    if (!aiRef.current) {
-      alert("AI Service is initializing or API key is missing.");
-      return;
-    }
+
 
     setIsGeneratingPlan(true);
     setGeneratedPlan(null);
@@ -207,10 +199,7 @@ Respond strictly in this exact JSON structure:
 }`;
 
     try {
-      const response = await aiRef.current.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: prompt,
-      });
+      const response = await askChef(prompt);
 
       let jsonText = response.text || "";
       jsonText = jsonText.replace(/```json/g, "").replace(/```/g, "").trim();
@@ -231,10 +220,7 @@ Respond strictly in this exact JSON structure:
       return;
     }
 
-    if (!aiRef.current) {
-      alert("AI Service is initializing or API key is missing.");
-      return;
-    }
+
 
     setIsGeneratingRecipes(true);
     setFridgeRecipes(null);
@@ -260,10 +246,7 @@ Respond strictly in this exact JSON structure:
 }`;
 
     try {
-      const response = await aiRef.current.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: prompt,
-      });
+      const response = await askChef(prompt);
 
       let jsonText = response.text || "";
       jsonText = jsonText.replace(/```json/g, "").replace(/```/g, "").trim();

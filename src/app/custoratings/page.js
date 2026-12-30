@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useDarkMode } from '../DarkModeContext';
 import { UserAuth } from "../context/AuthContext";
 import { useRouter } from 'next/navigation';
-import axios from 'axios';
+import axios from "@/app/apiClient";
 
 const CustomerReviewForm = () => {
   const { darkMode } = useDarkMode();

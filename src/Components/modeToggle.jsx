@@ -9,6 +9,7 @@ function ModeToggle() {
   return (
     <div>
         <button
+          aria-label="Toggle dark mode"
           onClick={toggleDarkMode}
           className="p-2 rounded-full transition-all duration-300 text-black dark:text-white bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600"
         >
