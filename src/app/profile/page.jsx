@@ -23,7 +23,9 @@ import {
   Utensils
 } from "lucide-react";
 
-function ProfilePage() {
+import {cleanRecipe} from "../recipeText"
+function ProfilePage(){const {user}=UserAuth();return <ProfileBody key={user?.uid||"guest"} owner={user?.uid||"guest"}/>}
+function ProfileBody({owner}) {
   const { darkMode } = useDarkMode();
   const { user, logOut } = UserAuth();
   const router = useRouter();
@@ -34,25 +36,27 @@ function ProfilePage() {
   const [checkedItems, setCheckedItems] = useState({});
   const [macroLog, setMacroLog] = useState([]);
 
+  const [restored,setRestored]=useState(false)
   // Load saved shopping list & macro logs from localStorage
   useEffect(() => {
     try {
-      const savedList = JSON.parse(localStorage.getItem("bitebox_shopping_list") || "[]");
+      const savedList = JSON.parse(localStorage.getItem("bitebox_shopping_list:"+owner) || "[]");
       setShoppingList(savedList);
 
-      const savedMacros = JSON.parse(localStorage.getItem("bitebox_daily_log") || "[]");
+      const savedMacros = JSON.parse(localStorage.getItem("bitebox_daily_log:"+owner) || "[]");
       setMacroLog(savedMacros);
 
-      const savedChecked = JSON.parse(localStorage.getItem("bitebox_checked_groceries") || "{}");
+      const savedChecked = JSON.parse(localStorage.getItem("bitebox_checked_groceries:"+owner) || "{}");
       setCheckedItems(savedChecked);
     } catch (e) {
       console.error("Error loading profile storage:", e);
     }
+    setRestored(true)
   }, []);
 
   // Save checked items state to localStorage
   useEffect(() => {
-    localStorage.setItem("bitebox_checked_groceries", JSON.stringify(checkedItems));
+    if(restored)localStorage.setItem("bitebox_checked_groceries:"+owner, JSON.stringify(checkedItems));
   }, [checkedItems]);
 
   const toggleCheckItem = (itemId) => {
@@ -75,7 +79,7 @@ function ProfilePage() {
 
     const updated = [newItem, ...shoppingList];
     setShoppingList(updated);
-    localStorage.setItem("bitebox_shopping_list", JSON.stringify(updated));
+    localStorage.setItem("bitebox_shopping_list:"+owner, JSON.stringify(updated));
     setCustomItem("");
   };
 
@@ -83,15 +87,15 @@ function ProfilePage() {
     if (confirm("Clear all items from your shopping list?")) {
       setShoppingList([]);
       setCheckedItems({});
-      localStorage.removeItem("bitebox_shopping_list");
-      localStorage.removeItem("bitebox_checked_groceries");
+      localStorage.removeItem("bitebox_shopping_list:"+owner);
+      localStorage.removeItem("bitebox_checked_groceries:"+owner);
     }
   };
 
   const handleRemoveRecipeFromList = (recipeId) => {
     const updated = shoppingList.filter(item => item.id !== recipeId);
     setShoppingList(updated);
-    localStorage.setItem("bitebox_shopping_list", JSON.stringify(updated));
+    localStorage.setItem("bitebox_shopping_list:"+owner, JSON.stringify(updated));
   };
 
   const handleSignOut = async () => {
@@ -294,7 +298,7 @@ function ProfilePage() {
 
                       <div 
                         className="prose prose-sm dark:prose-invert max-w-none space-y-2"
-                        dangerouslySetInnerHTML={{ __html: group.content }}
+                        dangerouslySetInnerHTML={{ __html: cleanRecipe(group.content) }}
                       />
                     </div>
                   ))}

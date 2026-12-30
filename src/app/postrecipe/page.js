@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
+import {cleanRecipe} from "../recipeText";
 import dynamic from 'next/dynamic';
-import axios from 'axios';
+import axios from "@/app/apiClient";
 import { UserAuth } from "../context/AuthContext";
 import { useRouter, useSearchParams } from 'next/navigation'; 
 import { useDarkMode } from '../DarkModeContext';
-import loader from '@/Components/loader';
+import Loader from '@/Components/loader';
 
 // Dynamically import ReactQuill to prevent SSR window/document issues
 const ReactQuill = dynamic(
@@ -34,15 +35,21 @@ function PostRecipeContent() {
   const searchParams = useSearchParams();
   const { darkMode } = useDarkMode();
 
-  useEffect(() => {
-    setMounted(true);
-    
-    // Check if user is remixing an existing recipe
-    const remixTitle = searchParams.get('title');
-    if (remixTitle) {
-      setTitle(remixTitle);
-    }
-  }, [searchParams]);
+  const sourceRecipeId=searchParams.get("remixId")
+  const [sourceError,setSourceError]=useState(false)
+  useEffect(()=>{
+    if(!sourceRecipeId){setMounted(true);return}
+    let active=true
+    setMounted(false)
+    axios.get((process.env.NEXT_PUBLIC_BACKEND_API||"http://localhost:5000")+"/api/recipes/"+encodeURIComponent(sourceRecipeId)).then(({data})=>{
+      if(!active)return
+      setTitle("Remix of "+data.title)
+      setContent(cleanRecipe(data.content))
+      setCategory(data.category)
+      setMounted(true)
+    }).catch(()=>{if(active)setSourceError(true)})
+    return ()=>{active=false}
+  },[sourceRecipeId])
 
   // Rich Text Editor Modules & Toolbar Configuration
   const modules = {
@@ -95,6 +102,7 @@ function PostRecipeContent() {
         coverImage,
         youtube,
         category,
+        sourceRecipeId,
         ...userDetails,
       });
 
@@ -108,10 +116,11 @@ function PostRecipeContent() {
     }
   };
 
+  if(sourceError)return <p role="alert">Original recipe unavailable. <a href="/recipes">Browse recipes</a></p>
   if (!mounted) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        {loader()}
+        <Loader />
       </div>
     );
   }
@@ -222,7 +231,7 @@ function PostRecipeContent() {
 
 export default function PostRecipePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">{loader()}</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader /></div>}>
       <PostRecipeContent />
     </Suspense>
   );

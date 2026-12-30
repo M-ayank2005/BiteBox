@@ -20,6 +20,10 @@ export const AuthContextProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  function finishSignIn(){
+    const next=new URLSearchParams(window.location.search).get('next')||''
+    router.replace(/^\/(postrecipe|post\/createpost|streams\/startnewlive|view\?id=[a-f0-9]{24})$/.test(next)?next:'/')
+  }
   const googleProvider = new GoogleAuthProvider();
 
   useEffect(() => {
@@ -35,7 +39,7 @@ export const AuthContextProvider = ({ children }) => {
     try {
       const result = await signInWithPopup(auth, googleProvider);
       console.log("Google Sign-In Successful", result.user);
-      router.push('/');
+      finishSignIn();
     } catch (error) {
       console.error("Error signing in with Google: ", error);
       throw error;
@@ -57,7 +61,7 @@ export const AuthContextProvider = ({ children }) => {
 
       await updateProfile(userCredential.user, { displayName });
       setUser({ ...userCredential.user, displayName });
-      router.push('/');
+      finishSignIn();
     } catch (error) {
       console.error("Error signing up with email and password: ", error);
       throw error;
@@ -77,7 +81,7 @@ export const AuthContextProvider = ({ children }) => {
       const user = userCredential.user;
       console.log("User signed in:", user);
 
-      router.push('/');
+      finishSignIn();
     } catch (error) {
       console.error("Error signing in with email and password: ", error);
       throw error;

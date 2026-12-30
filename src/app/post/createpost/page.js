@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useDarkMode } from '../../DarkModeContext'; // Import the dark mode hook
 import { UserAuth } from "../../context/AuthContext";
 import { useRouter } from "next/navigation";
-import axios from 'axios';
+import axios from "@/app/apiClient";
 
 function CreatePost() {
   const [title, setTitle] = useState('');

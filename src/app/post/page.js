@@ -77,11 +77,11 @@ const PostsPage = () => {
   return (
     <div className={`min-h-screen pb-12 transition-colors duration-300 ${darkMode ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-slate-900"}`}>
       {/* Header Section */}
-      <div className="pt-24 pb-8 mb-6">
+      <div className="pt-8 pb-8 mb-6">
         <div className="container mx-auto px-4 max-w-5xl">
-          <div className="flex justify-between items-center bg-white/50 dark:bg-zinc-900/50 backdrop-blur-xl p-8 rounded-3xl border border-slate-200/50 dark:border-zinc-800/50 shadow-sm">
+          <div className="flex flex-col gap-4 sm:flex-row justify-between items-start sm:items-center bg-white/50 dark:bg-zinc-900/50 backdrop-blur-xl p-8 rounded-3xl border border-slate-200/50 dark:border-zinc-800/50 shadow-sm">
             <div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold mb-2 tracking-tight">Community Discussions</h1>
+              <h1 className="text-3xl sm:text-4xl font-extrabold mb-2 tracking-tight">Community Discussions</h1><div className="bb-actions"><a href="/streams">Live cooking →</a></div>
               <p className="text-lg opacity-80 font-medium">Share your culinary thoughts with the community</p>
             </div>
               <button

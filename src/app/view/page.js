@@ -1,9 +1,9 @@
 "use client";
 import React, { useEffect, useState, useRef, Suspense } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
+import axios from "@/app/apiClient";
 import { useDarkMode } from "../DarkModeContext";
-import loader from "@/Components/loader";
+import Loader from "@/Components/loader";
 import { 
   Heart, 
   User as UserIcon, 
@@ -27,22 +27,8 @@ import { format } from "date-fns";
 import { UserAuth } from "../context/AuthContext";
 import Image from "next/legacy/image";
 
-// Scale numerical values in ingredient strings (e.g. "2 cups flour" -> "4 cups flour")
-const scaleIngredientText = (text, multiplier) => {
-  if (multiplier === 1) return text;
-  return text.replace(/\b(\d+(?:\.\d+)?|\d+\/\d+)\b/g, (match) => {
-    if (match.includes("/")) {
-      const [num, den] = match.split("/").map(Number);
-      const val = (num / den) * multiplier;
-      return Number.isInteger(val) ? val.toString() : val.toFixed(1);
-    }
-    const num = Number(match);
-    if (isNaN(num)) return match;
-    const scaled = num * multiplier;
-    return Number.isInteger(scaled) ? scaled.toString() : scaled.toFixed(1);
-  });
-};
-
+import {portion as scaleIngredientText} from "../recipeText"
+import {SaveButton} from "@/Components/Catalog"
 // Universal Content Renderer
 const ContentRenderer = ({ content, servingMultiplier = 1 }) => {
   if (!content) return null;
@@ -56,7 +42,7 @@ const ContentRenderer = ({ content, servingMultiplier = 1 }) => {
           <div className="space-y-4">
             {parsed.blocks.map((block, index) => {
               if (!block.text) return <br key={index} />;
-              const scaledText = scaleIngredientText(block.text, servingMultiplier);
+              const scaledText = block.text;
 
               switch (block.type) {
                 case "header-one":
@@ -146,7 +132,7 @@ const RecipeContent = () => {
         setRecipe(response.data);
         
         if (user && Array.isArray(response.data.likes)) {
-          const alreadyLiked = response.data.likes.some((like) => like.userId === user.email);
+          const alreadyLiked = response.data.likes.some((like) => like.userId === user.uid);
           setIsLiked(alreadyLiked);
         }
       } catch (err) {
@@ -206,11 +192,11 @@ const RecipeContent = () => {
 
     try {
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_API || "http://localhost:5000";
-      await axios.put(`${backendUrl}/api/recipes/${recipe._id}/like`, { userId: user.email });
+      await axios.put(`${backendUrl}/api/recipes/${recipe._id}/like`, { userId: user.uid });
 
       setRecipe((prev) => ({
         ...prev,
-        likes: [...(prev.likes || []), { userId: user.email }]
+        likes: [...(prev.likes || []), { userId: user.uid }]
       }));
       setIsLiked(true);
     } catch (err) {
@@ -221,9 +207,9 @@ const RecipeContent = () => {
   // Save recipe ingredients to Shopping List in LocalStorage
   const handleAddToShoppingList = () => {
     if (!recipe) return;
-
+    if(!user){window.location.assign("/LoginPage");return}
     try {
-      const existingList = JSON.parse(localStorage.getItem("bitebox_shopping_list") || "[]");
+      const existingList = JSON.parse(localStorage.getItem("bitebox_shopping_list:"+user.uid) || "[]");
       
       const newItems = {
         id: recipe._id,
@@ -234,7 +220,7 @@ const RecipeContent = () => {
       };
 
       const updatedList = [newItems, ...existingList.filter(item => item.id !== recipe._id)];
-      localStorage.setItem("bitebox_shopping_list", JSON.stringify(updatedList));
+      localStorage.setItem("bitebox_shopping_list:"+user.uid, JSON.stringify(updatedList));
 
       setShoppingListAdded(true);
       setTimeout(() => setShoppingListAdded(false), 3000);
@@ -283,7 +269,7 @@ const RecipeContent = () => {
   if (!recipe) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        {loader()}
+        <Loader />
       </div>
     );
   }
@@ -329,10 +315,10 @@ const RecipeContent = () => {
           {/* Top Bar: Metadata & Like */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b dark:border-gray-700">
             <div className="space-y-1 text-sm sm:text-base text-gray-600 dark:text-gray-300">
-              {recipe.username && (
+              {recipe.author && (
                 <div className="flex items-center gap-2">
                   <UserIcon className="w-4 h-4 text-amber-500" />
-                  <span>Created by <strong className="text-gray-900 dark:text-white">{recipe.username}</strong></span>
+                  <span>Created by <strong className="text-gray-900 dark:text-white">{recipe.author}</strong></span>
                 </div>
               )}
               <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
@@ -354,12 +340,13 @@ const RecipeContent = () => {
             </button>
           </div>
 
+          <div className="bb-actions"><SaveButton recipe={recipe}/><a href={"/postrecipe?remixId="+recipe._id}>Remix recipe</a>{recipe.sourceRecipeId && <a href={"/view?id="+recipe.sourceRecipeId}>View original</a>}</div>
           {/* Interactive Tools Panel: Serving Scaler, Cook Mode, Shopping List */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 glass-card p-6">
             {/* Serving Scaler */}
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                <Users className="w-4 h-4" /> Scale Recipe Servings
+                <Users className="w-4 h-4" /> Ingredient multiplier
               </label>
               <div className="flex items-center gap-2">
                 {[1, 2, 4, 6, 8].map((qty) => (
@@ -372,7 +359,7 @@ const RecipeContent = () => {
                         : "bg-white/80 dark:bg-zinc-800/80 text-gray-700 dark:text-gray-200 hover:bg-amber-100 dark:hover:bg-amber-900/20"
                     }`}
                   >
-                    {qty}x
+                    {qty/baseServings}×
                   </button>
                 ))}
               </div>
@@ -415,7 +402,7 @@ const RecipeContent = () => {
           <div className="space-y-4 pt-2">
             <div className="flex justify-between items-center border-b pb-2 dark:border-gray-700">
               <h2 className="text-2xl font-bold text-amber-500">
-                Ingredients & Directions ({servings} Servings)
+                Ingredients & directions
               </h2>
               {servingMultiplier !== 1 && (
                 <span className="text-xs font-bold bg-amber-500/20 text-amber-600 dark:text-amber-400 px-3 py-1 rounded-full">
@@ -424,6 +411,7 @@ const RecipeContent = () => {
               )}
             </div>
 
+            <p className="text-sm mb-4">Only leading amounts with supported units in formatted paragraphs or lists scale. Check other quantities manually.</p>
             <ContentRenderer content={recipe.content} servingMultiplier={servingMultiplier} />
           </div>
 
@@ -480,7 +468,7 @@ const RecipeContent = () => {
                   Instruction Step #{currentStepIndex + 1}
                 </span>
                 <p className="text-xl sm:text-3xl font-medium leading-relaxed">
-                  {scaleIngredientText(stepsList[currentStepIndex] || "", servingMultiplier)}
+                  {stepsList[currentStepIndex]}
                 </p>
               </div>
 
@@ -570,7 +558,7 @@ const RecipeContent = () => {
 
 export default function RecipeDetailsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">{loader()}</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader /></div>}>
       <RecipeContent />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
-import axios from "axios";
+import {socketAuth} from "@/app/apiClient";
+import axios from "@/app/apiClient";
 import { io } from "socket.io-client";
 import { useDarkMode } from "../../DarkModeContext";
 import { UserAuth } from "../../context/AuthContext";
@@ -104,10 +105,10 @@ const StartNewLiveStream = () => {
       });
 
       // 3. Connect to Socket.IO Signaling Server
-      const socket = io(backendUrl);
+      const socket = io(backendUrl,{auth:socketAuth});
       socketRef.current = socket;
 
-      socket.emit("join-as-host", { streamId: generatedId });
+      socket.on("connect",()=>socket.emit("join-as-host", { streamId: generatedId }));
 
       // 4. On Viewer Joined, create RTCPeerConnection for that viewer
       socket.on("viewer-joined", async ({ viewerSocketId }) => {

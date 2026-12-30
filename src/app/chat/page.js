@@ -1,6 +1,6 @@
 'use client'
 import React, { useState, useEffect, useRef } from "react";
-import { GoogleGenAI } from "@google/genai";
+import {askChef} from "../apiClient";
 import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -23,15 +23,6 @@ function Chat() {
 
   const chatEndRef = useRef(null);
   const { darkMode } = useDarkMode();
-
-  const apiKey = process.env.NEXT_PUBLIC_API_KEY;
-  const aiRef = useRef(null);
-
-  useEffect(() => {
-    if (apiKey) {
-      aiRef.current = new GoogleGenAI({ apiKey });
-    }
-  }, [apiKey]);
 
   // Auto-scroll to bottom of chat
   useEffect(() => {
@@ -59,9 +50,7 @@ function Chat() {
     setIsLoading(true);
 
     try {
-      if (!aiRef.current) {
-        throw new Error("Gemini API key is not configured.");
-      }
+
 
       // Build conversation history prompt
       const conversationHistory = updatedMessages.map(m => `${m.role === 'user' ? 'User' : 'BiteBox AI'}: ${m.text}`).join("\n\n");
@@ -72,10 +61,7 @@ Use clear markdown formatting with lists, bold text, and emojis. Keep tone warm 
 
       const fullPrompt = `${systemContext}\n\n${conversationHistory}\n\nBiteBox AI:`;
 
-      const response = await aiRef.current.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: fullPrompt,
-      });
+      const response = await askChef(fullPrompt);
 
       const replyText = response.text || "I couldn't generate a response. Please try rephrasing.";
 

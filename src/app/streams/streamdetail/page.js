@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
+import axios from "@/app/apiClient";
 import Image from "next/legacy/image";
 import { useDarkMode } from "../../DarkModeContext";
 import { 
@@ -28,7 +28,7 @@ const StreamDetailPage = () => {
   const { darkMode } = useDarkMode();
   const { user } = UserAuth();
 
-  const userId = user ? user.email : null;
+  const userId = user ? user.uid : null;
   // const searchParams = new URLSearchParams(router.query);
   useEffect(() => {
     // Move URL params extraction inside useEffect
@@ -249,7 +249,7 @@ const StreamDetailPage = () => {
                             <User className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="font-medium">{comment.user}</p>
+                            <p className="font-medium">{comment.displayName || comment.user}</p>
                           </div>
                         </div>
                         <p className={darkMode ? "text-gray-300" : "text-gray-700"}>
