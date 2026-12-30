@@ -2,6 +2,7 @@
 "use client";
 import React, { useState } from "react";
 import { HiEye, HiEyeOff } from "react-icons/hi";
+import { authMessage } from "../app/googleLogin.mjs";
 import { FcGoogle } from "react-icons/fc";
 import { UserAuth } from "../app/context/AuthContext";
 import {useDarkMode } from "../app/DarkModeContext"
@@ -9,8 +10,8 @@ import {useDarkMode } from "../app/DarkModeContext"
 const AuthForm = () => {
   const { darkMode } = useDarkMode();
 
-  const { googleSignIn, emailSignUp, emailSignIn, loading } = UserAuth();
-  const [isSignUp, setIsSignUp] = useState(true);
+  const { googleSignIn, googleStatus, googleError, clearGoogleError, canRedirect, emailSignUp, emailSignIn, loading } = UserAuth();
+  const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -26,9 +27,11 @@ const AuthForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
+    clearGoogleError();
     setError("");
 
-    if (!validatePassword(password)) {
+    if (isSignUp && !validatePassword(password)) {
       setError(
         "Password must be at least 7 characters long, contain at least 1 capital letter, and at least 1 number."
       );
@@ -43,16 +46,13 @@ const AuthForm = () => {
         await emailSignIn(email, password);
       }
     } catch (error) {
-      setError(error.message);
+      setError(authMessage(error));
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    try {
-      await googleSignIn();
-    } catch (error) {
-      setError(error.message);
-    }
+  const handleGoogleSignIn = (sameTab = false) => {
+    setError("");
+    return googleSignIn(sameTab);
   };
 
   return (
@@ -69,12 +69,7 @@ const AuthForm = () => {
         </p>
       </div>
 
-      {/* Error Message */}
-      {error && (
-        <div className="bg-red-50 text-red-800 rounded-lg p-4 text-sm">
-          {error}
-        </div>
-      )}
+      {error && <div role="alert" className="bg-red-50 text-red-800 rounded-lg p-4 text-sm">{error}</div>}
 
       {/* Auth Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -146,10 +141,7 @@ const AuthForm = () => {
               )}
             </button>
           </div>
-          <p className="mt-1 text-xs text-gray-500">
-            Password must be at least 7 characters with 1 capital letter and 1
-            number
-          </p>
+          {isSignUp && <p className="mt-1 text-xs text-gray-500">Use at least 7 characters with an uppercase letter, a number and a symbol from @#$%^&amp;*!?.</p>}
         </div>
 
         <button
@@ -157,7 +149,7 @@ const AuthForm = () => {
           disabled={loading}
           className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? (
+          {loading && !googleStatus ? (
             <>
               <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
               Processing...
@@ -182,19 +174,22 @@ const AuthForm = () => {
 
       {/* Google Sign In */}
       <button
-        onClick={handleGoogleSignIn}
+        type="button" onClick={() => handleGoogleSignIn()}
         disabled={loading}
         className="w-full flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg shadow-sm bg-white text-gray-700 hover:bg-gray-50 transition-colors duration-200 space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <FcGoogle className="w-5 h-5" />
-        <span>{isSignUp ? "Sign Up" : "Sign In"} with Google</span>
+        <span aria-live="polite">{googleStatus || "Continue with Google"}</span>
       </button>
+
+      {googleError && <p role="alert" className="rounded-lg bg-red-50 text-red-800 p-3 text-sm">{googleError}</p>}
+      {canRedirect && <button type="button" disabled={loading} className="w-full min-h-11 text-sm underline disabled:opacity-50" onClick={() => handleGoogleSignIn(true)}>Use Google in this tab</button>}
 
       {/* Toggle Sign In/Up */}
       <p className={`text-center text-sm ${darkMode?"text-white":"text-gray-700"}`}>
         {isSignUp ? "Already have an account?" : "Don't have an account?"}
         <button
-          onClick={() => setIsSignUp(!isSignUp)}
+          disabled={loading} onClick={() => { setError(""); clearGoogleError(); setIsSignUp(!isSignUp); }}
           type="button"
           className={`ml-1 ${darkMode?"text-yellow-300 hover:text-yellow-500":"text-blue-600 hover:text-blue-700 "}  font-medium`}
         >
